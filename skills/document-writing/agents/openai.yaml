@@ -1,0 +1,4 @@
+interface:
+  display_name: "Document Writing"
+  short_description: "Draft, edit, review, and format engineering, technical, and academic documents"
+  default_prompt: "Use $document-writing to draft, revise, review, or format this document according to my writing and Word layout standards."

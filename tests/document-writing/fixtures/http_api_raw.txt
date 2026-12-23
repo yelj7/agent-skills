@@ -1,0 +1,30 @@
+接口名称：支付网关异步回调通知接口（Order Notify API）
+调用方向：支付网关（服务端） -> 商户业务系统（接收端）
+协议：HTTPS POST，Content-Type: application/json; charset=utf-8，超时时间 5 秒
+安全校验：HTTP 请求头包含 X-Timestamp（Unix 秒级时间戳，允许偏差 ±300 秒）和 X-Signature（HMAC-SHA256 十六进制小写签名，使用商户密钥对 `timestamp + "." + raw_body` 计算）
+请求体 JSON 字段：
+- event_id (string, 必填, 最长64字符)：全局唯一事件号，用于幂等去重
+- order_no (string, 必填, 最长32字符)：商户订单号
+- status (string, 必填)：枚举 PAID / REFUNDED / CLOSED
+- amount_fen (integer, 必填, >=1)：实付金额，单位分
+- paid_at (string, 可选)：RFC3339 时间戳，仅 status=PAID 时返回
+响应要求：
+- 商户处理成功（含重复 event_id 幂等命中）：返回 HTTP 200 及 `{"code":"OK"}`
+- 签名失败：返回 HTTP 401 及 `{"code":"INVALID_SIGNATURE"}`
+- 参数非法：返回 HTTP 400 及 `{"code":"BAD_REQUEST"}`
+- 商户内部临时故障：返回 HTTP 500；网关将按 15s / 60s / 300s / 1800s 最多重试 4 次
+已核实示例：
+请求：
+POST /api/v1/payment/notify HTTP/1.1
+Host: merchant.example.com
+Content-Type: application/json; charset=utf-8
+X-Timestamp: 1735000120
+X-Signature: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+
+{"event_id":"evt_20261223_0001","order_no":"ORD202612230088","status":"PAID","amount_fen":12800,"paid_at":"2026-12-23T08:02:00+08:00"}
+
+成功响应：
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"code":"OK"}
